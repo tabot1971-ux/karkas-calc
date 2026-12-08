@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Калькулятор каркасного дома</title>
+  <link rel="icon" href="app.ico">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">⌂</div>
+        <div>
+          <div class="brand-name">Каркас · Смета</div>
+          <div class="brand-sub">Локальный расчёт</div>
+        </div>
+      </div>
+
+      <div class="sidebar-block">
+        <div class="side-label">Рабочее пространство</div>
+        <nav class="nav">
+          <button class="nav-btn active" data-view="overview"><span class="nav-icon">◫</span><span>Обзор</span></button>
+          <button class="nav-btn" data-view="params"><span class="nav-icon">⚙</span><span>Параметры дома</span></button>
+          <button class="nav-btn" data-view="catalog"><span class="nav-icon">☰</span><span>Пожелания клиента</span><span class="nav-count" id="catalogCount">0</span></button>
+          <button class="nav-btn" data-view="estimate"><span class="nav-icon">▤</span><span>Смета и итог</span><span class="nav-count" id="estimateCount">0</span></button>
+          <button class="nav-btn" data-view="price"><span class="nav-icon">▦</span><span>Прайс и источники</span></button>
+          <button class="nav-btn" data-view="cloud"><span class="nav-icon">☁</span><span>Яндекс.Диск</span><span class="nav-count" id="cloudNavCount">0</span></button>
+        </nav>
+      </div>
+
+      <div class="sidebar-block">
+        <div class="side-label">Данные</div>
+        <button class="btn btn-primary btn-block" id="loadDataBtn">↥ <span>Загрузить данные</span></button>
+      </div>
+
+      <div class="sidebar-spacer"></div>
+
+      <div class="sidebar-block data-card">
+        <div class="data-card-top">
+          <span class="status-pill" id="statusPill"><span class="dot"></span>Демо-данные</span>
+        </div>
+        <p id="dataHint">Загрузите актуальный прайс в формате XLSX/CSV — расчёт перестроится автоматически.</p>
+        <div class="data-meta" id="dataMeta"></div>
+        <div class="cloud-mini" id="cloudMini"><span class="cloud-mini-dot"></span><span>Яндекс.Диск: проверяем…</span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <input class="project-title" id="projectTitle" value="Каркасный дом под ключ" aria-label="Название проекта">
+        <div class="top-meta">
+          <span class="saved"><i></i><span id="savedAt">готово к работе</span></span>
+          <span class="cloud-top" id="cloudTopStatus">Диск: проверяем…</span>
+          <button class="btn btn-sm btn-ghost" id="cloudSyncTop">☁ Сверить</button>
+          <button class="btn btn-sm btn-ghost" id="loadDataBtnTop">↥ Загрузить данные</button>
+          <button class="btn btn-sm btn-ghost" id="exportBtn">↧ CSV</button>
+          <button class="btn btn-sm btn-ghost" id="printBtn">⎙ Печать</button>
+          <button class="btn btn-sm btn-danger" id="resetBtn">Сбросить</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- Обзор -->
+        <section class="view active" data-view="overview">
+          <div class="page-head">
+            <div>
+              <h1>Обзор стоимости</h1>
+              <p>Настройте параметры дома, выберите пожелания клиента и загрузите актуальный прайс.</p>
+            </div>
+            <div class="head-actions">
+              <button class="btn btn-primary" data-go="catalog">Настроить комплектацию →</button>
+            </div>
+          </div>
+
+          <div class="grid grid-4" style="margin-bottom:18px">
+            <div class="stat hero">
+              <div class="stat-label">Итоговая стоимость</div>
+              <div class="stat-value" id="heroTotal">—</div>
+              <div class="stat-foot">Диапазон: <b id="heroRange">—</b></div>
+            </div>
+            <div class="stat">
+              <div class="stat-label">Площадь дома</div>
+              <div class="stat-value" id="statArea">—</div>
+              <div class="stat-foot">Параметры объекта</div>
+            </div>
+            <div class="stat">
+              <div class="stat-label">Цена за м²</div>
+              <div class="stat-value" id="statPerM2">—</div>
+              <div class="stat-foot">Стоимость / площадь</div>
+            </div>
+            <div class="stat">
+              <div class="stat-label">Позиций в смете</div>
+              <div class="stat-value" id="statItems">—</div>
+              <div class="stat-foot">Источник цен: <b id="statLoaded">—</b></div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-bottom:18px">
+            <div class="card-head">
+              <div><div class="card-title">Готовые комплектации</div><div class="card-sub">Быстрый старт — затем можно изменить любую позицию вручную</div></div>
+            </div>
+            <div class="preset-row" id="presetRow"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div><div class="card-title">Сравнение с контрольными бюджетами</div><div class="card-sub">Диапазон рыночных бюджетов из исходной таблицы</div></div>
+              <span class="badge">Контрольные бюджеты</span>
+            </div>
+            <div id="benchList"></div>
+          </div>
+        </section>
+
+        <!-- Параметры -->
+        <section class="view" data-view="params">
+          <div class="page-head">
+            <div><h1>Параметры объекта</h1><p>Эти значения автоматически формируют количество материалов и работ.</p></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><div class="card-title">Исходные данные клиента</div><div class="card-sub">Изменения сразу пересчитывают смету</div></div>
+            <div class="form-grid" id="paramsForm"></div>
+          </div>
+          <div class="param-total-card">
+            <div>
+              <div class="param-total-label">Итоговая стоимость при текущих параметрах</div>
+              <div class="param-total-value" id="paramTotal">—</div>
+              <div class="param-total-foot">Диапазон: <b id="paramTotalRange">—</b> · Стоимость 1 м²: <b id="paramPerM2">—</b></div>
+            </div>
+            <span class="param-total-badge">автопересчёт</span>
+          </div>
+        </section>
+
+        <!-- Пожелания клиента -->
+        <section class="view" data-view="catalog">
+          <div class="page-head">
+            <div><h1>Пожелания клиента</h1><p>Выберите позиции, количество и ценовой уровень. Фильтры помогают быстро найти нужный раздел.</p></div>
+            <div class="head-actions"><span class="badge green" id="catalogShown">0</span><button class="btn btn-sm btn-ghost" id="clearFilters">Сбросить фильтры</button></div>
+          </div>
+          <div class="chips" id="filterChips" style="margin-bottom:16px"></div>
+          <div class="catalog-list" id="catalogList"></div>
+        </section>
+
+        <!-- Смета -->
+        <section class="view" data-view="estimate">
+          <div class="page-head">
+            <div><h1>Смета и итог</h1><p>Детальный расчёт по выбранным позициям с разбивкой по разделам.</p></div>
+            <div class="head-actions"><button class="btn btn-sm btn-ghost" id="exportBtn2">↧ Выгрузить CSV</button><button class="btn btn-sm btn-ghost" id="printBtn2">⎙ Сохранить PDF</button></div>
+          </div>
+          <div class="grid grid-2" style="grid-template-columns:minmax(0,1.7fr) minmax(270px,1fr)">
+            <div class="card" style="padding:0;overflow:hidden">
+              <div class="table-wrap" id="estimateTable" style="border:0;border-radius:0"></div>
+              <div class="estimate-totals" id="estimateTotals"></div>
+            </div>
+            <div class="card chart-card">
+              <div class="card-head" style="width:100%"><div class="card-title">Структура бюджета</div></div>
+              <div class="donut" id="donut"><div class="donut-center"><div><b id="donutCenterValue">—</b><span>итог</span></div></div></div>
+              <div class="chart-legend" id="chartLegend"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Прайс -->
+        <section class="view" data-view="price">
+          <div class="page-head">
+            <div><h1>Прайс и источники</h1><p>Загрузите актуальную таблицу, проверьте цены и при необходимости поправьте их вручную.</p></div>
+            <div class="head-actions"><button class="btn btn-sm btn-danger" id="resetPriceBtn">Вернуть демо-цены</button></div>
+          </div>
+          <div class="grid grid-2">
+            <div class="card">
+              <div class="card-head"><div><div class="card-title">Загрузка таблицы</div><div class="card-sub" id="priceFileMeta">Загрузите XLSX или CSV</div></div></div>
+              <b id="priceFileName" style="font-size:14px">Демо-данные</b>
+              <div class="dropzone" id="dropzone" style="margin-top:14px">
+                <div class="dz-icon">↥</div>
+                <b>Перетащите файл сюда</b>
+                <p>XLSX или CSV · колонки «Наименование позиции», «Базовая цена, ₽»</p>
+                <button class="btn btn-primary btn-sm" id="chooseFile">Выбрать файл</button>
+              </div>
+              <div class="price-summary" id="priceSummary"></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><div class="card-title">Источники и допущения</div><span class="badge" id="sourcesCount"></span></div>
+              <div class="table-wrap" style="max-height:420px"><table id="sourceTable"></table></div>
+            </div>
+          </div>
+          <div class="card" style="margin-top:16px;padding:0;overflow:hidden">
+            <div class="card-head" style="padding:18px 20px 0;margin-bottom:12px">
+              <div class="card-title" style="margin-bottom:12px">Справочник позиций</div>
+              <div style="display:flex;gap:9px;flex-wrap:wrap">
+                <input class="input" id="priceSearch" placeholder="Поиск по справочнику" style="width:220px;height:34px">
+                <button class="btn btn-sm btn-ghost" id="showAllPrices">Показать все</button>
+              </div>
+            </div>
+            <div class="table-wrap" style="border:0;border-radius:0;max-height:560px"><table id="priceTable"></table></div>
+          </div>
+        </section>
+
+        <!-- Яндекс.Диск -->
+        <section class="view" data-view="cloud">
+          <div class="page-head">
+            <div>
+              <h1>Данные с Яндекс.Диска</h1>
+              <p>Приложение сверяется с этой таблицей перед каждым расчётом и автоматически вносит изменения в смету.</p>
+            </div>
+            <div class="head-actions">
+              <a class="btn btn-sm btn-ghost" href="https://disk.yandex.ru/i/HJ1qsxvxpeo2Og" target="_blank" rel="noreferrer">↗ Открыть таблицу</a>
+              <button class="btn btn-sm btn-primary" id="cloudSyncBtn">☁ Сверить сейчас</button>
+            </div>
+          </div>
+
+          <div class="card cloud-status-card" style="margin-bottom:16px">
+            <div class="card-head">
+              <div>
+                <div class="card-title">Состояние синхронизации</div>
+                <div class="card-sub">Последняя проверка: <b id="cloudChecked">ещё не проверялось</b></div>
+              </div>
+              <span class="status-pill cloud-pill" id="cloudStatusPill"><span class="dot"></span>Не проверялось</span>
+            </div>
+            <div class="cloud-source-line">
+              <span class="cloud-source-icon">☁</span>
+              <div><b id="cloudFile">https://disk.yandex.ru/i/HJ1qsxvxpeo2Og</b>
+                <div class="hint">Файл: <span id="cloudModified">—</span> · хэш: <span id="cloudSignature">—</span></div>
+              </div>
+            </div>
+            <div class="cloud-error" id="cloudError" style="display:none"></div>
+            <div class="price-summary cloud-summary" id="cloudSummary"></div>
+          </div>
+
+          <div class="card" style="margin-bottom:16px;padding:0;overflow:hidden">
+            <div class="card-head" style="padding:18px 20px 0;margin-bottom:12px">
+              <div>
+                <div class="card-title">Что изменилось <span class="badge" id="cloudChangesCount">0</span></div>
+                <div class="card-sub">Было → стало. Новые значения уже применены в смете.</div>
+              </div>
+              <button class="btn btn-sm btn-ghost" id="showAllCloudChanges">Показать все</button>
+            </div>
+            <div class="change-list" id="cloudChanges"></div>
+          </div>
+
+          <div class="card" style="padding:0;overflow:hidden">
+            <div class="card-head" style="padding:18px 20px 0;margin-bottom:12px">
+              <div>
+                <div class="card-title">Данные из таблицы <span class="badge green" id="cloudShown">0</span></div>
+                <div class="card-sub">Актуальное содержимое файла с Яндекс.Диска</div>
+              </div>
+              <div style="display:flex;gap:9px;flex-wrap:wrap">
+                <input class="input" id="cloudSearch" placeholder="Поиск по данным таблицы" style="width:230px;height:34px">
+                <button class="btn btn-sm btn-ghost" id="showAllCloudData">Показать все</button>
+              </div>
+            </div>
+            <div class="table-wrap" style="border:0;border-radius:0;max-height:560px"><table id="cloudTable"></table></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="modal" id="loaderModal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div><h2>Загрузить данные</h2><p>Выберите файл прайса — приложение само определит колонки и пересчитает смету.</p></div>
+        <button class="icon-btn" id="modalClose" aria-label="Закрыть">×</button>
+      </div>
+      <div class="dropzone" id="modalDropzone">
+        <div class="dz-icon">▦</div>
+        <b>Перетащите XLSX или CSV</b>
+        <p>или нажмите, чтобы выбрать файл на компьютере</p>
+        <button class="btn btn-primary btn-sm" id="chooseFile2">Выбрать файл</button>
+      </div>
+      <input type="file" id="fileInput" accept=".xlsx,.csv" hidden>
+      <div id="loaderPreview" style="margin-top:18px"></div>
+      <div class="modal-foot"><button class="btn btn-ghost" id="cancelPrice">Отмена</button><button class="btn btn-primary" id="applyPrice" disabled>Применить прайс</button></div>
+    </div>
+  </div>
+
+  <div class="toasts" id="toasts"></div>
+
+  <script src="data.js"></script>
+  <script src="xlsx.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
