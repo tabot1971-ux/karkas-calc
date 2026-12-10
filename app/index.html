@@ -280,6 +280,12 @@
 
   <div class="toasts" id="toasts"></div>
 
+  <script>
+    if (!/(^|\.)github\.io$/.test(location.hostname)) {
+      var demoNote = document.querySelector('.demo-banner__text');
+      if (demoNote) demoNote.remove();
+    }
+  </script>
   <script src="data.js"></script>
   <script src="xlsx.js"></script>
   <script src="app.js"></script>
